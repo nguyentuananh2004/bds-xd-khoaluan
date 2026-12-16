@@ -101,17 +101,15 @@ html, body {
 }
 
 .brand-logo {
-  width: 40px;
-  height: 40px;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #1d4ed8, #0f172a);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.4px;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  padding: 3px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .brand-title {
@@ -173,7 +171,9 @@ html, body {
   border-bottom: 1px solid var(--border);
   padding: 0 24px;
   display: flex;
-  gap: 4px;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(20px, 4.5vw, 72px);
   overflow-x: auto;
 }
 
@@ -189,6 +189,7 @@ html, body {
   color: var(--text-muted);
   cursor: pointer;
   white-space: nowrap;
+  text-align: center;
   transition: color 0.15s, border-color 0.15s, background 0.15s;
 }
 
@@ -872,6 +873,13 @@ h4 {
   .spotlight-grid { grid-template-columns: 1fr; }
   .two-col-wide, .two-col, .features-three-col, .whatif-summary-grid, .sync-status-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .tab-nav {
+    justify-content: flex-start;
+    gap: 8px;
   }
 }
 
