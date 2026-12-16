@@ -1,0 +1,62 @@
+{
+  "model_version": "RandomForest_D4_v1",
+  "trained_at": "2026-12-16 21:07:11",
+  "train_binary_rows": 6361,
+  "labeled_rows": 6615,
+  "cv_metrics": {
+    "accuracy": 0.6107,
+    "roc_auc": 0.6367,
+    "f1_up": 0.5497,
+    "log_loss": 0.6736,
+    "per_fold": [
+      {
+        "fold": 1,
+        "accuracy": 0.5790671217292378,
+        "roc_auc": 0.6881455324383363,
+        "f1_up": 0.6329365079365079,
+        "log_loss": 0.6757235224369822
+      },
+      {
+        "fold": 2,
+        "accuracy": 0.6282051282051282,
+        "roc_auc": 0.6144491424383947,
+        "f1_up": 0.5007824726134585,
+        "log_loss": 0.6680749557996041
+      },
+      {
+        "fold": 3,
+        "accuracy": 0.6246893123446562,
+        "roc_auc": 0.607502128422279,
+        "f1_up": 0.5155080213903743,
+        "log_loss": 0.6769638683992996
+      }
+    ]
+  },
+  "feature_medians": {
+    "return_1d": 0.0,
+    "return_5d_past": 0.0,
+    "return_10d_past": 0.0,
+    "return_20d_past": -0.006249999999999978,
+    "volatility_20d": 0.02405589197416715,
+    "intraday_return": 0.0,
+    "day_range_pct": 0.03220140515222487,
+    "log_volume": 15.435789691419735,
+    "volume_change_1d": -0.014572443599665141,
+    "volume_change_5d": -0.01286923891080538,
+    "vnindex_return_1d": 0.0017615225365925635,
+    "vnindex_return_5d": 0.006012099148776651,
+    "vnindex_return_20d": 0.0190003002921022,
+    "news_log_count_7s": 0.6931471805599453,
+    "has_news_7s": 1.0,
+    "news_abnormal_7s": 0.0,
+    "net_sentiment_7s": 0.0,
+    "pos_share_7s": 0.0,
+    "neg_share_7s": 0.0,
+    "high_sev_share_7s": 0.0,
+    "news_CAT05_7s": 0.0,
+    "news_CAT07_7s": 0.0,
+    "news_CAT08_7s": 0.0,
+    "news_CAT10_7s": 0.0,
+    "news_CAT12_7s": 0.0
+  }
+}

@@ -1,0 +1,11 @@
+fastapi>=0.115.0
+uvicorn>=0.32.0
+pydantic>=2.8.0
+pandas>=2.2.0
+numpy>=1.26.0
+requests>=2.32.0
+beautifulsoup4>=4.12.0
+lxml>=5.2.0
+scikit-learn==1.7.2
+joblib>=1.4.0
+pyvi>=0.1.1

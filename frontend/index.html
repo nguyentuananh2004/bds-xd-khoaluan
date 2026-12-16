@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BDS-XD Forecast | Dự báo Xu hướng Cổ phiếu BĐS – Xây dựng (5 Phiên)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261216b" />
+  <script src="https://unpkg.com/lightweight-charts@4.2.1/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">BĐS</div>
+          <div>
+            <div class="brand-title">BDS-XD Forecast</div>
+            <div class="brand-sub">Hệ thống Dự báo Xu hướng 5 Phiên · RandomForest (D4 Rolling 7) &amp; Supervised NLP</div>
+          </div>
+        </div>
+        <span id="mode-badge" class="pill pill-mode">UI Mẫu – Bước 3A</span>
+      </div>
+
+      <div class="topbar-right">
+        <div class="meta-pill">
+          <span class="meta-label">Phiên gần nhất</span>
+          <span id="header-latest-date" class="mono meta-val">--</span>
+        </div>
+        <div class="meta-pill">
+          <span class="meta-label">VNINDEX</span>
+          <span id="header-vnindex" class="mono meta-val">--</span>
+        </div>
+        <button id="btn-header-sync" class="btn btn-primary" type="button">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span class="btn-text">Cập nhật Giá &amp; Tin tức</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- NAVIGATION 4 TABS -->
+    <nav class="tab-nav" role="tablist" aria-label="Điều hướng chức năng">
+      <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">
+        1. Tổng quan &amp; Xếp hạng
+      </button>
+      <button class="tab-btn" data-tab="stock" role="tab" aria-selected="false">
+        2. Chi tiết Mã cổ phiếu
+      </button>
+      <button class="tab-btn" data-tab="news" role="tab" aria-selected="false">
+        3. Tin tức &amp; What-if NLP
+      </button>
+      <button class="tab-btn" data-tab="backtest" role="tab" aria-selected="false">
+        4. Mô phỏng Đầu tư &amp; Lịch sử
+      </button>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Phiên dữ liệu tham chiếu</div>
+            <div id="kpi-date" class="kpi-value mono">--</div>
+            <div class="kpi-foot">15 mã BĐS–XD · Horizon 5 phiên (t → t+5)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Chỉ số VNINDEX</div>
+            <div id="kpi-vnindex" class="kpi-value mono">--</div>
+            <div id="kpi-vnindex-chg" class="kpi-foot">--</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Tín hiệu Tích cực mạnh (P ≥ 55%)</div>
+            <div id="kpi-strong-count" class="kpi-value mono text-emerald">--</div>
+            <div class="kpi-foot">Ngưỡng lọc chất lượng cao (thresh_p55)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Top 3 dẫn đầu đạt ngưỡng (P ≥ 50%)</div>
+            <div id="kpi-top3-count" class="kpi-value mono text-indigo">--</div>
+            <div class="kpi-foot">Quy tắc chính thức từ mô phỏng Phần 6</div>
+          </div>
+        </div>
+
+        <div class="section-header">
+          <div>
+            <h2>Top 3 Cổ phiếu Nổi bật theo P(UP) 5 phiên</h2>
+            <p class="muted">Ưu tiên tối đa 3 mã có xác suất tăng cao nhất và đạt ngưỡng P(UP) ≥ 50% (gắn nhãn Tích cực mạnh nếu ≥ 55%).</p>
+          </div>
+        </div>
+        <div id="top3-spotlight" class="spotlight-grid"></div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Bảng Xếp hạng Đầy đủ 15 Mã Ngành BĐS – Xây dựng</h3>
+              <p class="muted">Nhấn vào bất kỳ mã nào để mở biểu đồ nến OHLCV, 25 đặc trưng D4 và tin tức Rolling 7.</p>
+            </div>
+            <div class="toolbar">
+              <select id="filter-signal" class="input">
+                <option value="ALL">Tất cả tín hiệu</option>
+                <option value="STRONG_BUY">Tích cực mạnh (≥ 55%)</option>
+                <option value="TOP3_WATCH">Top 3 theo dõi (50–55%)</option>
+                <option value="WATCH">Khả quan (≥ 50%)</option>
+                <option value="NEUTRAL_DOWN">Trung tính / Giảm (&lt; 50%)</option>
+              </select>
+              <input id="search-ticker" class="input" type="search" placeholder="Tìm mã (VD: VIC, KDH...)" />
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="num">Hạng</th>
+                  <th>Mã</th>
+                  <th class="num">Giá đóng cửa</th>
+                  <th class="num">Thay đổi 1d</th>
+                  <th class="num">Thay đổi 5d</th>
+                  <th class="num">Tin 7 phiên</th>
+                  <th class="num">Net Sentiment</th>
+                  <th>Xác suất P(UP)</th>
+                  <th>Tín hiệu</th>
+                  <th class="right">Hành động</th>
+                </tr>
+              </thead>
+              <tbody id="ranking-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: STOCK DETAIL -->
+      <section id="tab-stock" class="tab-panel">
+        <div class="card control-bar">
+          <div class="toolbar">
+            <label class="field">
+              <span>Chọn mã cổ phiếu</span>
+              <select id="stock-select" class="input"></select>
+            </label>
+            <label class="field">
+              <span>Phiên tham chiếu</span>
+              <select id="stock-date-select" class="input mono"></select>
+            </label>
+            <label class="checkbox-field">
+              <input id="toggle-vnindex-overlay" type="checkbox" checked />
+              <span>Hiển thị đường so sánh VNINDEX</span>
+            </label>
+          </div>
+          <div id="stock-horizon-note" class="muted mono">Horizon: --</div>
+        </div>
+
+        <div class="two-col-wide">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 id="stock-chart-title">Biểu đồ Nến Nhật OHLCV &amp; Khối lượng</h3>
+                <p class="muted">120 phiên gần nhất · Trục phải: Giá cổ phiếu (nghìn VND) · Trục trái: VNINDEX (khi bật)</p>
+              </div>
+              <div id="stock-ohlcv-summary" class="mono muted">--</div>
+            </div>
+            <div id="tv-candlestick-chart" class="tv-chart-box"></div>
+          </div>
+
+          <div class="stack-col">
+            <div class="card">
+              <h3>Kết quả Dự báo 5 Phiên</h3>
+              <div class="forecast-box">
+                <div class="forecast-prob-wrap">
+                  <span class="muted">Xác suất tăng P(UP)</span>
+                  <div id="detail-prob-up" class="forecast-prob mono">--</div>
+                </div>
+                <div id="detail-signal-badge" class="badge">--</div>
+              </div>
+              <div class="prob-meter">
+                <div id="detail-prob-fill" class="prob-meter-fill" style="width: 0%"></div>
+                <div class="prob-marker" style="left: 50%" title="Ngưỡng 50%"></div>
+                <div class="prob-marker strong" style="left: 55%" title="Ngưỡng 55%"></div>
+              </div>
+              <div class="forecast-meta-grid">
+                <div><span class="muted">Dự báo xu hướng:</span> <strong id="detail-pred-label">--</strong></div>
+                <div><span class="muted">Ngày đích (t+5):</span> <strong id="detail-target-date" class="mono">--</strong></div>
+                <div><span class="muted">Giá đóng cửa (t):</span> <strong id="detail-close" class="mono">--</strong></div>
+                <div><span class="muted">Tin Rolling 7:</span> <strong id="detail-news-count" class="mono">--</strong></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Các Yếu tố Chính Tác động đến Dự báo</h3>
+              <p class="muted">Đóng góp tích cực (màu xanh) hoặc tiêu cực (màu đỏ) tới xác suất tăng giá 5 phiên tới</p>
+              <div class="chart-box-sm">
+                <canvas id="chart-feature-impact"></canvas>
+              </div>
+              <ul id="feature-impact-notes" class="impact-notes-list"></ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Tin tức trong Cửa sổ 7 Phiên gần nhất</h3>
+              <p class="muted">Các bài báo đã quy đổi về phiên hiệu lực (dịch ngoài giờ/cuối tuần sang T+1).</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Phiên hiệu lực</th>
+                  <th>Giờ xuất bản</th>
+                  <th>Tiêu đề bài báo</th>
+                  <th>Nhóm CAT</th>
+                  <th>Sentiment</th>
+                  <th>Severity</th>
+                  <th>Nguồn nhãn</th>
+                </tr>
+              </thead>
+              <tbody id="stock-news-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: NEWS & WHAT-IF -->
+      <section id="tab-news" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Mô phỏng Kịch bản Tin tức Mới (What-if Supervised NLP)</h3>
+              <p class="muted">Nhập một tiêu đề tin tức bất kỳ để xem bộ phân loại NLP gắn nhãn (Sentiment, Severity, CAT) và tác động lên xác suất P(UP) 5 phiên.</p>
+            </div>
+          </div>
+
+          <div class="whatif-form">
+            <div class="whatif-inputs">
+              <label class="field">
+                <span>Mã cổ phiếu</span>
+                <select id="whatif-ticker" class="input"></select>
+              </label>
+              <label class="field field-grow">
+                <span>Tiêu đề tin tức giả lập</span>
+                <input id="whatif-title" class="input" type="text" placeholder="Nhập tiêu đề bài báo tài chính / BĐS bằng tiếng Việt..." />
+              </label>
+              <button id="btn-run-whatif" class="btn btn-primary" type="button">Phân tích tác động NLP</button>
+            </div>
+
+            <div class="sample-pills">
+              <span class="muted">Mẫu thử nhanh:</span>
+              <button class="chip-btn" type="button" data-sample="Vinhomes trúng thầu và khởi công siêu dự án hạ tầng tỷ USD, lợi nhuận ròng tăng đột biến">Tin Tích cực mạnh</button>
+              <button class="chip-btn" type="button" data-sample="Doanh nghiệp bất động sản khất nợ trái phiếu nghìn tỷ, lãnh đạo bị khởi tố điều tra">Tin Tiêu cực nghiêm trọng</button>
+              <button class="chip-btn" type="button" data-sample="Công ty công bố lịch họp Đại hội đồng cổ đông thường niên năm 2026 tại TP.HCM">Tin Trung tính</button>
+            </div>
+          </div>
+
+          <div id="whatif-result" class="whatif-result hidden">
+            <div class="whatif-summary-grid">
+              <div class="subcard">
+                <div class="muted">Kết quả phân loại NLP</div>
+                <div id="whatif-nlp-badges" class="badge-row"></div>
+                <div id="whatif-nlp-explain" class="muted small-note">--</div>
+              </div>
+              <div class="subcard">
+                <div class="muted">Xác suất P(UP) Trước → Sau</div>
+                <div class="delta-row">
+                  <span id="whatif-prob-before" class="mono big-num">--</span>
+                  <span class="arrow">→</span>
+                  <span id="whatif-prob-after" class="mono big-num">--</span>
+                  <span id="whatif-delta" class="badge">--</span>
+                </div>
+                <div id="whatif-signal-change" class="muted small-note">--</div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Đặc trưng tin tức thay đổi (Rolling 7)</th>
+                    <th class="num">Trước</th>
+                    <th class="num">Sau khi thêm tin</th>
+                    <th class="num">Chênh lệch</th>
+                  </tr>
+                </thead>
+                <tbody id="whatif-diff-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="whatif-history-block">
+            <h4>Lịch sử kịch bản What-if đã thử</h4>
+            <div class="table-wrap">
+              <table class="data-table compact">
+                <thead>
+                  <tr>
+                    <th>Thời gian</th>
+                    <th>Mã</th>
+                    <th>Tiêu đề tin</th>
+                    <th>NLP (Sentiment / Severity / CAT)</th>
+                    <th class="num">P(UP) Trước</th>
+                    <th class="num">P(UP) Sau</th>
+                    <th class="num">Δ P(UP)</th>
+                  </tr>
+                </thead>
+                <tbody id="whatif-history-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <h3 id="news-sentiment-title">Phân bố Sentiment (1.490 bài sạch)</h3>
+            <div class="chart-box-sm">
+              <canvas id="chart-news-sentiment"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Top Nhóm Sự kiện (CAT01–CAT12)</h3>
+            <div class="chart-box-sm">
+              <canvas id="chart-news-cat"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 id="news-corpus-title">Kho Tra cứu Dữ liệu Tin tức Sạch (1.490 bài báo)</h3>
+              <p id="news-corpus-sub" class="muted">Gồm 260 nhãn tay (manual), 1.230 nhãn Supervised NLP gốc và tin mới cập nhật tự động.</p>
+            </div>
+            <div class="toolbar">
+              <input id="news-search" class="input" type="search" placeholder="Tìm từ khóa tiêu đề..." />
+              <select id="news-filter-ticker" class="input"><option value="">Tất cả mã</option></select>
+              <select id="news-filter-sentiment" class="input">
+                <option value="">Tất cả Sentiment</option>
+                <option value="POSITIVE">POSITIVE</option>
+                <option value="NEUTRAL">NEUTRAL</option>
+                <option value="NEGATIVE">NEGATIVE</option>
+              </select>
+              <select id="news-filter-severity" class="input">
+                <option value="">Tất cả Severity</option>
+                <option value="CRITICAL">CRITICAL</option>
+                <option value="HIGH">HIGH</option>
+                <option value="MEDIUM">MEDIUM</option>
+                <option value="LOW">LOW</option>
+                <option value="NEUTRAL">NEUTRAL</option>
+              </select>
+              <select id="news-filter-source" class="input">
+                <option value="">Tất cả nguồn nhãn</option>
+                <option value="manual">manual (260)</option>
+                <option value="supervised_nlp">supervised_nlp (1.230)</option>
+                <option value="supervised_nlp_live">supervised_nlp_live (Tin mới tự kéo)</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="num">ID</th>
+                  <th>Phiên hiệu lực</th>
+                  <th>Giờ đăng</th>
+                  <th>Mã liên quan</th>
+                  <th>Tiêu đề</th>
+                  <th>Nhóm CAT</th>
+                  <th>Sentiment</th>
+                  <th>Severity</th>
+                  <th>Nguồn nhãn</th>
+                </tr>
+              </thead>
+              <tbody id="news-list-tbody"></tbody>
+            </table>
+          </div>
+          <div id="news-pagination" class="pagination-bar"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: INVESTMENT PROCESS SIMULATION & HISTORY -->
+      <section id="tab-backtest" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Mô phỏng Quy trình Đầu tư theo Mô hình RandomForest (D4 – Rolling 7)</h3>
+              <p class="muted">Kiểm chứng hiệu quả sinh lời thực tế sau phí giao dịch (0,45%/vòng) trên 43 chu kỳ 5 phiên ngoài mẫu, giúp nhà đầu tư đánh giá mô hình có lãi hay không và chọn phương án giải ngân phù hợp.</p>
+            </div>
+            <div class="toolbar">
+              <label class="field">
+                <span>Chọn chiến lược đầu tư</span>
+                <select id="bt-strategy-select" class="input">
+                  <option value="top3_p50">Top 3 mã dẫn đầu (P(UP) ≥ 50%) — Khuyên dùng</option>
+                  <option value="thresh_p55">Chỉ mua tín hiệu mạnh (P(UP) ≥ 55%) — Thận trọng</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Vốn ban đầu (triệu VND)</span>
+                <input id="bt-initial-capital" class="input mono input-sm" type="number" min="10" max="100000" step="10" value="100" />
+              </label>
+            </div>
+          </div>
+
+          <div class="process-steps">
+            <div class="step-card">
+              <div class="step-num">1</div>
+              <div>
+                <div class="step-title">Bước 1 – Chấm điểm</div>
+                <p class="muted small-note">Cuối phiên chốt kỳ, mô hình <strong>RandomForest (D4)</strong> tính xác suất <code>P(UP)</code> 5 phiên cho cả 15 mã.</p>
+              </div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">2</div>
+              <div>
+                <div class="step-title">Bước 2 – Chọn mã</div>
+                <p class="muted small-note">Giải ngân đều vào các mã đạt quy tắc chiến lược; không đạt ngưỡng → giữ tiền mặt (0%).</p>
+              </div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">3</div>
+              <div>
+                <div class="step-title">Bước 3 – Nắm giữ</div>
+                <p class="muted small-note">Giữ danh mục trọn <strong>5 phiên giao dịch</strong> liên tiếp để phản ánh đầy đủ tin tức 7 phiên.</p>
+              </div>
+            </div>
+            <div class="step-card">
+              <div class="step-num">4</div>
+              <div>
+                <div class="step-title">Bước 4 – Tái cân bằng</div>
+                <p class="muted small-note">Tất toán &amp; xoay vòng kỳ mới, trừ sẵn <strong>0,45%</strong> phí môi giới, thuế bán &amp; trượt giá.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid mt-16">
+            <div class="kpi-card">
+              <div class="kpi-label">Vốn cuối kỳ (43 chu kỳ)</div>
+              <div id="bt-kpi-endcap" class="kpi-value mono text-emerald">--</div>
+              <div id="bt-kpi-startcap-note" class="kpi-foot">--</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Lợi nhuận ròng sau phí</div>
+              <div id="bt-kpi-profit" class="kpi-value mono text-emerald">--</div>
+              <div id="bt-kpi-verdict" class="kpi-foot">--</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Vượt trội hơn ngành BĐS</div>
+              <div id="bt-kpi-alpha-bds" class="kpi-value mono text-indigo">--</div>
+              <div id="bt-kpi-alpha-vni" class="kpi-foot">--</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Mức sụt giảm tối đa (Max DD)</div>
+              <div id="bt-kpi-maxdd" class="kpi-value mono text-rose">--</div>
+              <div id="bt-kpi-winrate" class="kpi-foot">--</div>
+            </div>
+          </div>
+
+          <div class="chart-box-lg mt-16">
+            <canvas id="chart-equity-curve"></canvas>
+          </div>
+
+          <div class="table-wrap mt-16">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Phương án / Lựa chọn Đầu tư</th>
+                  <th>Quy tắc chọn mã</th>
+                  <th class="num">Số chu kỳ</th>
+                  <th class="num">Lợi suất ròng (%)</th>
+                  <th class="num">Vốn cuối kỳ</th>
+                  <th class="num">Max Drawdown</th>
+                  <th class="num">Tỷ lệ kỳ có lãi</th>
+                  <th class="right">Lựa chọn</th>
+                </tr>
+              </thead>
+              <tbody id="bt-summary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Tra cứu Lịch sử Dự báo Ngoài mẫu (OOS) &amp; Đối chiếu Thực tế</h3>
+              <p class="muted">Kiểm chứng dự báo của mô hình ở quá khứ so với lợi suất thực tế 5 phiên sau đó (<code>forward_return_5s</code>).</p>
+            </div>
+            <div class="toolbar">
+              <select id="hist-filter-ticker" class="input"><option value="">Tất cả mã</option></select>
+              <select id="hist-filter-correct" class="input">
+                <option value="">Tất cả kết quả</option>
+                <option value="true">Dự báo ĐÚNG</option>
+                <option value="false">Dự báo SAI</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ngày dự báo (t)</th>
+                  <th>Ngày đích (t+5)</th>
+                  <th>Mã</th>
+                  <th class="num">Fold</th>
+                  <th class="num">P(UP)</th>
+                  <th>Dự báo</th>
+                  <th class="num">Thực tế 5 phiên</th>
+                  <th>Xu hướng thực</th>
+                  <th>Đối chiếu</th>
+                </tr>
+              </thead>
+              <tbody id="pred-history-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js?v=20261216c"></script>
+</body>
+</html>

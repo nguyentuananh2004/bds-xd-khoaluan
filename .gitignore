@@ -1,0 +1,9 @@
+__pycache__/
+*/__pycache__/
+*/*/__pycache__/
+*.pyc
+*.pyo
+data/*.db-wal
+data/*.db-shm
+scripts/verify_report.json
+.env

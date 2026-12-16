@@ -1,0 +1,8 @@
+__pycache__/
+*/__pycache__/
+*/*/__pycache__/
+*.pyc
+*.pyo
+.git/
+start_app.bat
+scripts/verify_report.json
